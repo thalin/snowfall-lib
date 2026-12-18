@@ -128,9 +128,22 @@ in {
             // {
               inherit pkgs lib;
 
+              # flake-utils-plus appends its NixOS-only `lib/options.nix` to every
+              # host and sets `fup.channel` on it. Neither exists in
+              # home-manager, so drop that module and declare `fup` as a stub.
               modules =
-                args.modules
+                (builtins.filter
+                  (module: !(builtins.isPath module && toString module == "${core-inputs.flake-utils-plus}/lib/options.nix"))
+                  args.modules)
                 ++ [
+                  {
+                    options.fup = mkOption {
+                      type = types.attrsOf types.anything;
+                      default = {};
+                      internal = true;
+                      description = "flake-utils-plus host metadata (unused by home-manager).";
+                    };
+                  }
                   (module-args:
                     import ./nix-registry-module.nix (module-args
                       // {
